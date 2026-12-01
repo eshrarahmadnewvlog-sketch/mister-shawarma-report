@@ -2394,12 +2394,11 @@ Average      ₹${s.avgKg}/kg`;
             showToast("SMS OTP Sent!");
           })
           .catch((e) => {
-            // Fallback OTP if Firebase Phone Auth isn't enabled yet on project
             confirmationResultObj = null;
             fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
             fallbackOtpExpiresAt = Date.now() + 2 * 60 * 1000;
             box.classList.remove("hidden");
-            box.innerHTML = `Firebase SMS Auth setup pending (${e.code || "auth"}) — Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong><br/><span style="font-size:10px;">Firebase Console me Phone Auth enable karne par real SMS aayega.</span>`;
+            box.innerHTML = `SMS OTP nahi gaya (${e.code || "auth_error"}) — Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong><br/><span style="font-size:10px;">(2 min valid • SMS quota/domain/network check karein)</span>`;
             showToast("Backup OTP Generated");
           })
           .finally(() => {
