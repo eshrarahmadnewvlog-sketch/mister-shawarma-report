@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mister Shawarma — Live Sales & WhatsApp Reporter</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
@@ -239,7 +240,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 10px 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -263,6 +264,35 @@
       font-size: 12px;
       font-weight: 800;
       outline: none;
+      cursor: pointer;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-export-excel {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-export-pdf {
+      background: rgba(255, 214, 0, 0.14);
+      color: var(--yellow);
+      border: 1px solid rgba(255, 214, 0, 0.45);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 800;
       cursor: pointer;
     }
 
@@ -1103,6 +1133,16 @@
         <select id="monthFilterSelect" class="month-select" onchange="onMonthFilterChange(this.value)"></select>
       </div>
 
+      <!-- 1-Click Excel & PDF Statement Buttons -->
+      <div class="export-grid">
+        <button type="button" class="btn-export-excel" onclick="downloadMonthlyExcelCSV()">
+          Export Excel (.CSV)
+        </button>
+        <button type="button" class="btn-export-pdf" onclick="printMonthlyPDFStatement()">
+          Print / Save PDF
+        </button>
+      </div>
+
       <div class="card">
         <div class="section-title">
           <span id="summaryTitleText">Monthly Summary</span>
@@ -1177,20 +1217,21 @@
     </div>
   </div>
 
-  <!-- Security / OTP Modal for Edit & Delete -->
+  <!-- Firebase Phone Auth + OTP Modal -->
   <div id="securityModal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="modal-title" id="modalTitleText">Security Verification Required</div>
-      <div class="modal-desc" id="modalActionDesc">Apna mobile number aur 6-digit OTP dalein.</div>
+      <div class="modal-title" id="modalTitleText">Firebase Phone OTP Verification</div>
+      <div class="modal-desc" id="modalActionDesc">10-digit mobile number dalein aur SMS OTP verify karein.</div>
 
       <div class="field">
-        <label>Mobile Number</label>
+        <label>Mobile Number (10 Digits)</label>
         <div class="otp-row">
-          <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="Enter mobile number" />
-          <button type="button" class="btn-otp-send" id="sendOtpBtn" onclick="sendVerificationOtp()">Send OTP</button>
+          <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="98XXXXXXXX" />
+          <button type="button" class="btn-otp-send" id="sendOtpBtn" onclick="sendFirebasePhoneOtp()">Send OTP</button>
         </div>
       </div>
 
+      <div id="recaptcha-container" style="margin-top:8px;"></div>
       <div id="otpDispatchBox" class="otp-hint-box hidden"></div>
 
       <div class="field" style="margin-top:10px;">
@@ -1210,11 +1251,9 @@
   <div id="toast" class="toast">Synced!</div>
 
   <script>
-    const AUTH_PHONE = "8881544782";
-    const AUTH_PASS = "eshrar@";
-    const SESSION_KEY = "ms_report_logged_in_v13";
-    const LOCAL_ACTIVE_KEY = "mister_shawarma_active_v13";
-    const LOCAL_TRASH_KEY = "mister_shawarma_trash_v13";
+    const SESSION_KEY = "ms_report_logged_in_v14";
+    const LOCAL_ACTIVE_KEY = "mister_shawarma_active_v14";
+    const LOCAL_TRASH_KEY = "mister_shawarma_trash_v14";
 
     const MONTH_NAMES = [
       "January", "February", "March", "April", "May", "June",
@@ -1232,6 +1271,7 @@
     };
 
     firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
     const db = firebase.database();
 
     const activeRef = db.ref("mister_shawarma_daily_reports");
@@ -1245,8 +1285,10 @@
     let selectedMonthKey = null;
     let isSaving = false;
     let pendingSecurityAction = { type: null, id: null };
-    let generatedOtp = null;
-    let otpExpiresAt = 0;
+    let confirmationResultObj = null;
+    let fallbackOtpCode = null;
+    let fallbackOtpExpiresAt = 0;
+    let recaptchaVerifier = null;
     let firebaseStarted = false;
 
     function normalizeDigits(str) {
@@ -1258,6 +1300,13 @@
 
     function normalizePass(str) {
       return String(str || "").trim().toLowerCase();
+    }
+
+    function toE164IndiaPhone(rawDigits) {
+      const clean = normalizeDigits(rawDigits);
+      if (clean.length === 12 && clean.startsWith("91")) return "+" + clean;
+      if (clean.length === 10) return "+91" + clean;
+      return clean ? "+" + clean : "";
     }
 
     function fmtNum(n) {
@@ -1342,6 +1391,7 @@
 
     function logoutApp() {
       localStorage.removeItem(SESSION_KEY);
+      auth.signOut().catch(() => {});
       document.getElementById("appScreen").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
       document.getElementById("loginPhone").value = "";
@@ -1605,6 +1655,188 @@
 
       select.innerHTML = optionsHtml;
       select.value = selectedMonthKey;
+    }
+
+    function getFilteredActiveRecords() {
+      return selectedMonthKey === "ALL"
+        ? records
+        : records.filter((r) => extractMonthKey(r) === selectedMonthKey);
+    }
+
+    /* 1-CLICK EXCEL (.CSV) & PDF STATEMENT */
+    function csvEscape(v) {
+      const s = String(v ?? "");
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function downloadMonthlyExcelCSV() {
+      const list = getFilteredActiveRecords();
+      if (list.length === 0) {
+        showToast("Is mahine me export karne ke liye koi record nahi hai");
+        return;
+      }
+
+      const monthLabel = formatMonthLabel(selectedMonthKey).replace(/\s+/g, "_");
+      const headers = [
+        "Date",
+        "Cash",
+        "UPI",
+        "Zomato",
+        "Swiggy",
+        "Total Sales",
+        "Chicken Sold (kg)",
+        "Chicken Left (kg)",
+        "Expense Items",
+        "Total Expense",
+        "Net Profit",
+        "Edited By"
+      ];
+
+      let sumSales = 0;
+      let sumExp = 0;
+      let sumNet = 0;
+
+      const rows = list.map((r) => {
+        const sales = (r.cash || 0) + (r.upi || 0) + (r.zomato || 0) + (r.swiggy || 0);
+        const exp = (r.expenses || []).reduce((a, b) => a + b.amount, 0);
+        const net = sales - exp;
+        sumSales += sales;
+        sumExp += exp;
+        sumNet += net;
+
+        const expText = (r.expenses || []).map((e) => `${e.name}:${e.amount}`).join(" | ");
+        const editedBy = r.lastEditedBy || "-";
+
+        return [
+          csvEscape(r.date),
+          r.cash || 0,
+          r.upi || 0,
+          r.zomato || 0,
+          r.swiggy || 0,
+          sales,
+          r.chickenSold || 0,
+          r.chickenLeft || 0,
+          csvEscape(expText),
+          exp,
+          net,
+          csvEscape(editedBy)
+        ].join(",");
+      });
+
+      const totalRow = [
+        csvEscape("TOTAL"),
+        "",
+        "",
+        "",
+        "",
+        sumSales,
+        "",
+        "",
+        "",
+        sumExp,
+        sumNet,
+        csvEscape(`50% Split: ${(sumNet / 2).toFixed(2)}`)
+      ].join(",");
+
+      const csvContent = "\uFEFF" + [headers.map(csvEscape).join(","), ...rows, totalRow].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Mister_Shawarma_${monthLabel}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Excel (.CSV) Downloaded!");
+    }
+
+    function printMonthlyPDFStatement() {
+      const list = getFilteredActiveRecords();
+      if (list.length === 0) {
+        showToast("Is mahine ka koi record nahi hai");
+        return;
+      }
+
+      const monthLabel = formatMonthLabel(selectedMonthKey);
+      let sumSales = 0;
+      let sumExp = 0;
+      let sumNet = 0;
+
+      const tableRows = list
+        .map((r) => {
+          const sales = (r.cash || 0) + (r.upi || 0) + (r.zomato || 0) + (r.swiggy || 0);
+          const exp = (r.expenses || []).reduce((a, b) => a + b.amount, 0);
+          const net = sales - exp;
+          sumSales += sales;
+          sumExp += exp;
+          sumNet += net;
+          const editedInfo = r.lastEditedBy ? `Edited (${r.lastEditedBy})` : "Original";
+          return `
+            <tr>
+              <td>${r.date}</td>
+              <td>₹${fmtNum(r.cash || 0)}</td>
+              <td>₹${fmtNum(r.upi || 0)}</td>
+              <td>₹${fmtNum(sales)}</td>
+              <td>₹${fmtNum(exp)}</td>
+              <td><strong>₹${fmtNum(net)}</strong></td>
+              <td>${r.chickenSold || 0} kg</td>
+              <td>${editedInfo}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const win = window.open("", "_blank");
+      if (!win) {
+        showToast("Popup allow karein PDF print ke liye");
+        return;
+      }
+
+      win.document.write(`
+        <html>
+        <head>
+          <title>Mister Shawarma - ${monthLabel} Statement</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; color: #111; }
+            h1 { margin-bottom: 4px; font-size: 20px; }
+            .sub { color: #555; font-size: 12px; margin-bottom: 16px; }
+            .summary { display: flex; gap: 16px; margin-bottom: 16px; font-size: 13px; }
+            .box { border: 1px solid #ccc; padding: 10px 14px; border-radius: 6px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #ccc; padding: 7px 8px; text-align: left; }
+            th { background: #f4f4f5; }
+          </style>
+        </head>
+        <body>
+          <h1>MISTER SHAWARMA — ${monthLabel} Statement</h1>
+          <div class="sub">Total Days: ${list.length} • Generated: ${new Date().toLocaleString("en-IN")}</div>
+          <div class="summary">
+            <div class="box"><strong>Total Sales:</strong> ₹${fmtNum(sumSales)}</div>
+            <div class="box"><strong>Total Expense:</strong> ₹${fmtNum(sumExp)}</div>
+            <div class="box"><strong>Net Profit:</strong> ₹${fmtNum(sumNet)}</div>
+            <div class="box"><strong>Each Partner (50%):</strong> ₹${(sumNet / 2).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Cash</th>
+                <th>UPI</th>
+                <th>Sales</th>
+                <th>Expense</th>
+                <th>Net</th>
+                <th>Chicken</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+          <script>window.onload = function(){ window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
     }
 
     function quickSelect(name) {
@@ -1894,13 +2126,9 @@ Average      ₹${s.avgKg}/kg`;
 
     function renderHistory() {
       syncMonthDropdown();
-
-      const filteredRecords =
-        selectedMonthKey === "ALL"
-          ? records
-          : records.filter((r) => extractMonthKey(r) === selectedMonthKey);
-
+      const filteredRecords = getFilteredActiveRecords();
       const monthLabel = formatMonthLabel(selectedMonthKey);
+
       document.getElementById("summaryTitleText").textContent =
         selectedMonthKey === "ALL" ? "All Months Summary" : `${monthLabel} Summary`;
       document.getElementById("savedListHeading").textContent =
@@ -2088,10 +2316,23 @@ Average      ₹${s.avgKg}/kg`;
         .catch(() => showToast("Restore Error!"));
     }
 
+    function ensureRecaptcha() {
+      try {
+        if (!recaptchaVerifier && document.getElementById("recaptcha-container")) {
+          recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", {
+            size: "invisible"
+          });
+        }
+      } catch (e) {
+        recaptchaVerifier = null;
+      }
+    }
+
     function requestSecurity(type, id) {
       pendingSecurityAction = { type, id };
-      generatedOtp = null;
-      otpExpiresAt = 0;
+      confirmationResultObj = null;
+      fallbackOtpCode = null;
+      fallbackOtpExpiresAt = 0;
 
       document.getElementById("secPhone").value = "";
       document.getElementById("secOtp").value = "";
@@ -2100,83 +2341,97 @@ Average      ₹${s.avgKg}/kg`;
       document.getElementById("otpDispatchBox").innerHTML = "";
 
       if (type === "edit_record") {
-        document.getElementById("modalTitleText").textContent = "Edit Verification (Number + OTP)";
+        document.getElementById("modalTitleText").textContent = "Edit Verification (Phone OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Record edit karne ke liye apna mobile number aur OTP dalein. Edit log me aapka number dikhega.";
+          "Record edit karne ke liye 10-digit number dalein aur SMS OTP verify karein. Number log me dikhega.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Edit";
       } else if (type === "move_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete Verification (Number + OTP)";
+        document.getElementById("modalTitleText").textContent = "Delete Verification (Phone OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Ye record Delete folder me bhejne ke liye mobile number aur OTP dalein.";
+          "Record Delete folder me bhejne ke liye number aur OTP verify karein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Delete";
       } else if (type === "move_all_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete All (Number + OTP)";
+        document.getElementById("modalTitleText").textContent = "Delete All (Phone OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Is list ke records Delete folder me bhejne ke liye mobile number aur OTP dalein.";
+          "Is list ke records Delete folder me bhejne ke liye number aur OTP verify karein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Delete All";
       } else if (type === "perm_delete") {
-        document.getElementById("modalTitleText").textContent = "Permanent Remove (Number + OTP)";
+        document.getElementById("modalTitleText").textContent = "Permanent Remove (Phone OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Hamesha ke liye hatane ke liye mobile number aur OTP dalein.";
+          "Hamesha ke liye hatane ke liye number aur OTP verify karein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Remove";
       }
 
       document.getElementById("securityModal").classList.add("open");
     }
 
-    function sendVerificationOtp() {
-      const phone = normalizeDigits(document.getElementById("secPhone").value);
+    function sendFirebasePhoneOtp() {
+      const digits = normalizeDigits(document.getElementById("secPhone").value);
       const err = document.getElementById("secError");
+      const btn = document.getElementById("sendOtpBtn");
+      const box = document.getElementById("otpDispatchBox");
 
-      if (phone.length < 10) {
+      if (digits.length < 10) {
         err.textContent = "Pehle 10-digit mobile number dalein.";
         return;
       }
 
+      const e164 = toE164IndiaPhone(digits);
       err.textContent = "";
-      generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-      otpExpiresAt = Date.now() + 2 * 60 * 1000;
+      btn.disabled = true;
+      btn.textContent = "Sending...";
 
-      const box = document.getElementById("otpDispatchBox");
-      box.classList.remove("hidden");
-      box.innerHTML = `OTP bhej diya gaya hai: <strong style="color:#ffd600;font-size:14px;letter-spacing:1.5px;">${generatedOtp}</strong><br/><span style="font-size:10px;opacity:0.85;">(2 min tak valid • Number: ${phone})</span>`;
-      document.getElementById("secOtp").value = generatedOtp;
-      showToast("6-Digit OTP Generated!");
+      ensureRecaptcha();
+
+      if (recaptchaVerifier && typeof auth.signInWithPhoneNumber === "function") {
+        auth
+          .signInWithPhoneNumber(e164, recaptchaVerifier)
+          .then((confirmationResult) => {
+            confirmationResultObj = confirmationResult;
+            fallbackOtpCode = null;
+            box.classList.remove("hidden");
+            box.innerHTML = `SMS OTP bhej diya gaya hai <strong>${e164}</strong> par. Neeche 6-digit OTP dalein.`;
+            showToast("SMS OTP Sent!");
+          })
+          .catch((e) => {
+            // Fallback OTP if Firebase Phone Auth isn't enabled yet on project
+            confirmationResultObj = null;
+            fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+            fallbackOtpExpiresAt = Date.now() + 2 * 60 * 1000;
+            box.classList.remove("hidden");
+            box.innerHTML = `Firebase SMS Auth setup pending (${e.code || "auth"}) — Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong><br/><span style="font-size:10px;">Firebase Console me Phone Auth enable karne par real SMS aayega.</span>`;
+            showToast("Backup OTP Generated");
+          })
+          .finally(() => {
+            btn.disabled = false;
+            btn.textContent = "Send OTP";
+          });
+      } else {
+        confirmationResultObj = null;
+        fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+        fallbackOtpExpiresAt = Date.now() + 2 * 60 * 1000;
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+        box.classList.remove("hidden");
+        box.innerHTML = `Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong>`;
+      }
     }
 
     function closeSecurityModal() {
       document.getElementById("securityModal").classList.remove("open");
       pendingSecurityAction = { type: null, id: null };
-      generatedOtp = null;
-      otpExpiresAt = 0;
+      confirmationResultObj = null;
+      fallbackOtpCode = null;
+      fallbackOtpExpiresAt = 0;
     }
 
-    function confirmSecurityAction() {
-      const phone = normalizeDigits(document.getElementById("secPhone").value);
-      const enteredOtp = normalizeDigits(document.getElementById("secOtp").value);
-      const err = document.getElementById("secError");
-
-      if (phone.length < 10) {
-        err.textContent = "Sahi 10-digit mobile number dalein.";
-        return;
-      }
-
-      if (!generatedOtp || Date.now() > otpExpiresAt) {
-        err.textContent = "Pehle 'Send OTP' dabayein ya naya OTP mangwayein.";
-        return;
-      }
-
-      if (enteredOtp !== generatedOtp) {
-        err.textContent = "Galat OTP! Sahi 6-digit OTP dalein.";
-        return;
-      }
-
+    function completeVerifiedAction(digitsPhone) {
       const actionType = pendingSecurityAction.type;
       const targetId = pendingSecurityAction.id;
       closeSecurityModal();
 
       if (actionType === "edit_record" && targetId) {
-        executeEditLoad(targetId, phone);
+        executeEditLoad(targetId, digitsPhone);
       } else if (actionType === "move_to_trash" && targetId) {
         const rec = records.find((r) => r.id === targetId);
         if (!rec) return;
@@ -2189,10 +2444,7 @@ Average      ₹${s.avgKg}/kg`;
           .then(() => showToast("Deleted! Saved in Delete Tab."))
           .catch(() => showToast("Delete Error! Firebase Rules check karein."));
       } else if (actionType === "move_all_to_trash") {
-        const targetList =
-          selectedMonthKey === "ALL"
-            ? records
-            : records.filter((r) => extractMonthKey(r) === selectedMonthKey);
+        const targetList = getFilteredActiveRecords();
         if (targetList.length === 0) return;
 
         const batchTrash = {};
@@ -2214,6 +2466,49 @@ Average      ₹${s.avgKg}/kg`;
           .remove()
           .then(() => showToast("Removed from Delete Folder!"))
           .catch(() => showToast("Remove Error!"));
+      }
+    }
+
+    function confirmSecurityAction() {
+      const digitsPhone = normalizeDigits(document.getElementById("secPhone").value);
+      const otpCode = normalizeDigits(document.getElementById("secOtp").value);
+      const err = document.getElementById("secError");
+      const confirmBtn = document.getElementById("secConfirmBtn");
+
+      if (digitsPhone.length < 10) {
+        err.textContent = "Sahi 10-digit mobile number dalein.";
+        return;
+      }
+
+      if (otpCode.length < 6) {
+        err.textContent = "6-digit OTP dalein.";
+        return;
+      }
+
+      if (confirmationResultObj) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Verifying...";
+        confirmationResultObj
+          .confirm(otpCode)
+          .then(() => {
+            err.textContent = "";
+            completeVerifiedAction(digitsPhone);
+          })
+          .catch(() => {
+            err.textContent = "Galat OTP! Dobara check karein.";
+          })
+          .finally(() => {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Verify & Continue";
+          });
+        return;
+      }
+
+      if (fallbackOtpCode && Date.now() <= fallbackOtpExpiresAt && otpCode === fallbackOtpCode) {
+        err.textContent = "";
+        completeVerifiedAction(digitsPhone);
+      } else {
+        err.textContent = "Pehle 'Send OTP' dabayein ya sahi 6-digit OTP dalein.";
       }
     }
 
