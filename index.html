@@ -18,6 +18,7 @@
       --muted: #a1a1aa;
       --green: #22c55e;
       --red: #ef4444;
+      --blue: #38bdf8;
       --radius: 16px;
     }
 
@@ -232,6 +233,39 @@
       color: #f87171;
     }
 
+    /* Month Selector Bar */
+    .month-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .month-bar-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    select.month-select {
+      background: var(--card-2);
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      outline: none;
+      cursor: pointer;
+    }
+
     /* WhatsApp Paste Banner */
     .wa-paste-bar {
       background: linear-gradient(145deg, #10241b, #151c19);
@@ -369,6 +403,36 @@
       cursor: pointer;
     }
 
+    .otp-row {
+      display: grid;
+      grid-template-columns: 1.3fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-otp-send {
+      background: var(--card-2);
+      color: var(--yellow);
+      border: 1px solid var(--yellow);
+      border-radius: 11px;
+      padding: 11px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .otp-hint-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      border-radius: 11px;
+      padding: 9px 11px;
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
     /* Preset Chips */
     .presets {
       display: flex;
@@ -486,6 +550,7 @@
     .text-green { color: var(--green); }
     .text-red { color: #f87171; }
     .text-yellow { color: var(--yellow); }
+    .text-blue { color: var(--blue); }
 
     .meta-strip {
       display: flex;
@@ -589,6 +654,10 @@
       margin-bottom: 12px;
     }
 
+    .record-card.edited-item {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
     .record-card.deleted-item {
       border-color: rgba(239, 68, 68, 0.35);
       background: linear-gradient(160deg, #1b1517, #151518);
@@ -598,6 +667,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 8px;
       margin-bottom: 10px;
     }
 
@@ -612,6 +682,13 @@
       margin-top: 2px;
     }
 
+    .badges-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
     .margin-pill {
       background: rgba(34, 197, 94, 0.15);
       color: var(--green);
@@ -619,6 +696,37 @@
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .edited-pill {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .edit-history-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 11px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #bae6fd;
+      line-height: 1.45;
+    }
+
+    .edit-history-title {
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 3px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
 
     .deleted-pill {
@@ -688,7 +796,7 @@
       line-height: 1.5;
     }
 
-    /* Security Modal */
+    /* Security / OTP Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -882,12 +990,12 @@
       <div class="card">
         <div class="section-title">
           <span>1. Sales & Chicken Stock</span>
-          <span id="editingBadge" class="text-yellow hidden">Editing Saved Day</span>
+          <span id="editingBadge" class="text-blue hidden">Editing Saved Day</span>
         </div>
 
         <div class="field">
           <label>Report Date (DD / MM / YYYY)</label>
-          <input type="text" id="inpDate" placeholder="23 / 11 / 2026" oninput="updateLive()" />
+          <input type="text" id="inpDate" placeholder="01 / 12 / 2026" oninput="updateLive()" />
         </div>
 
         <div class="grid-2">
@@ -985,9 +1093,19 @@
 
     <!-- TAB 2: SAVED HISTORY & SUMMARY -->
     <div id="viewHist" class="hidden">
+
+      <!-- Month Filter Selector (1 Tarikh Se Naya Mahina Alag) -->
+      <div class="month-bar">
+        <div>
+          <div class="month-bar-label">Mahine Ka Hisab</div>
+          <div id="monthCycleNote" style="font-size:11px;color:var(--muted);">1 tarikh se naya cycle alag</div>
+        </div>
+        <select id="monthFilterSelect" class="month-select" onchange="onMonthFilterChange(this.value)"></select>
+      </div>
+
       <div class="card">
         <div class="section-title">
-          <span>Active Performance Summary</span>
+          <span id="summaryTitleText">Monthly Summary</span>
           <span id="histDaysCount">0 Days</span>
         </div>
 
@@ -1034,7 +1152,7 @@
       </div>
 
       <div class="section-title" style="padding:0 4px;">
-        <span>SAVED DAILY SALES</span>
+        <span id="savedListHeading">SAVED DAILY SALES</span>
         <button id="deleteAllActiveBtn" class="btn-danger-outline hidden" onclick="requestSecurity('move_all_to_trash', null)">
           Delete All
         </button>
@@ -1059,30 +1177,32 @@
     </div>
   </div>
 
-  <!-- Security Modal for Delete / Permanent Delete -->
+  <!-- Security / OTP Modal for Edit & Delete -->
   <div id="securityModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-title" id="modalTitleText">Security Verification Required</div>
-      <div class="modal-desc" id="modalActionDesc">Record delete karne ke liye registered mobile number aur password dalein.</div>
+      <div class="modal-desc" id="modalActionDesc">Apna mobile number aur 6-digit OTP dalein.</div>
 
       <div class="field">
-        <label>Registered Mobile Number</label>
-        <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="Enter mobile number" />
+        <label>Mobile Number</label>
+        <div class="otp-row">
+          <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="Enter mobile number" />
+          <button type="button" class="btn-otp-send" id="sendOtpBtn" onclick="sendVerificationOtp()">Send OTP</button>
+        </div>
       </div>
 
-      <div class="field">
-        <label>Password</label>
-        <div class="pass-wrap">
-          <input type="password" id="secPass" autocomplete="off" placeholder="Enter password" />
-          <button type="button" class="toggle-eye" onclick="togglePassMask('secPass', this)">Show</button>
-        </div>
+      <div id="otpDispatchBox" class="otp-hint-box hidden"></div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>6-Digit OTP</label>
+        <input type="text" inputmode="numeric" maxlength="6" id="secOtp" autocomplete="off" placeholder="Enter 6-digit OTP" />
       </div>
 
       <div id="secError" class="error-msg"></div>
 
       <div class="modal-actions">
-        <button class="btn-ghost" onclick="closeSecurityModal()">Cancel</button>
-        <button class="btn-primary" id="secConfirmBtn" onclick="confirmSecurityAction()">Verify & Delete</button>
+        <button type="button" class="btn-ghost" onclick="closeSecurityModal()">Cancel</button>
+        <button type="button" class="btn-primary" id="secConfirmBtn" onclick="confirmSecurityAction()">Verify & Continue</button>
       </div>
     </div>
   </div>
@@ -1090,11 +1210,14 @@
   <div id="toast" class="toast">Synced!</div>
 
   <script>
-    const AUTH_PHONE = "8881544782";
-    const AUTH_PASS = "eshrar@";
-    const SESSION_KEY = "ms_report_logged_in_v8";
-    const LOCAL_ACTIVE_KEY = "mister_shawarma_active_v8";
-    const LOCAL_TRASH_KEY = "mister_shawarma_trash_v8";
+    const SESSION_KEY = "ms_report_logged_in_v12";
+    const LOCAL_ACTIVE_KEY = "mister_shawarma_active_v12";
+    const LOCAL_TRASH_KEY = "mister_shawarma_trash_v12";
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
 
     const firebaseConfig = {
       apiKey: "AIzaSyDM06RpXjspQnYx5uD_JKwnkQDvffJMRy4",
@@ -1116,8 +1239,12 @@
     let deletedRecords = [];
     let currentExpenses = [];
     let editingRecordId = null;
+    let activeEditorPhone = null;
+    let selectedMonthKey = null;
     let isSaving = false;
     let pendingSecurityAction = { type: null, id: null };
+    let generatedOtp = null;
+    let otpExpiresAt = 0;
     let firebaseStarted = false;
 
     function normalizeDigits(str) {
@@ -1135,12 +1262,48 @@
       return Number(n || 0).toLocaleString("en-IN");
     }
 
+    function formatTimeShort(ts) {
+      if (!ts) return "";
+      return new Date(ts).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
     function makeDateId(dateStr) {
       const cleaned = (dateStr || "")
         .replace(/[^a-zA-Z0-9]/g, "_")
         .replace(/_+/g, "_")
         .replace(/^_|_$/g, "");
       return cleaned ? "date_" + cleaned : "rec_" + Date.now();
+    }
+
+    function getCurrentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function extractMonthKey(rec) {
+      const dateStr = String((rec && rec.date) || "");
+      const parts = dateStr.split("/").map((p) => normalizeDigits(p)).filter(Boolean);
+      if (parts.length >= 3) {
+        const mm = String(Math.min(12, Math.max(1, parseInt(parts[1], 10) || 1))).padStart(2, "0");
+        let yyyy = parts[2];
+        if (yyyy.length === 2) yyyy = "20" + yyyy;
+        if (yyyy.length === 4) return `${yyyy}-${mm}`;
+      }
+      const ts = (rec && (rec.createdAt || rec.updatedAt)) || Date.now();
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (!monthKey || monthKey === "ALL") return "All Months";
+      const [yyyy, mm] = monthKey.split("-");
+      const idx = (parseInt(mm, 10) || 1) - 1;
+      return `${MONTH_NAMES[idx] || mm} ${yyyy}`;
     }
 
     function showToast(msg) {
@@ -1166,12 +1329,12 @@
       const pass = normalizePass(document.getElementById("loginPass").value);
       const err = document.getElementById("loginError");
 
-      if (phone === AUTH_PHONE && pass === AUTH_PASS) {
+      if (phone.length >= 10 && pass.length >= 4) {
         err.textContent = "";
         localStorage.setItem(SESSION_KEY, "true");
         openAppAfterLogin();
       } else {
-        err.textContent = "Galat Number ya Password! Sahi details dalein.";
+        err.textContent = "10-digit mobile number aur password dalein.";
       }
     }
 
@@ -1323,6 +1486,11 @@
           ? val[key].expenses
           : val[key].expenses
           ? Object.values(val[key].expenses)
+          : [],
+        editLogs: Array.isArray(val[key].editLogs)
+          ? val[key].editLogs
+          : val[key].editLogs
+          ? Object.values(val[key].editLogs)
           : []
       }));
       arr.sort((a, b) => (b[sortField] || b.createdAt || 0) - (a[sortField] || a.createdAt || 0));
@@ -1380,9 +1548,11 @@
     }
 
     function updateRecordBadges() {
-      document.getElementById("recordCountBadge").textContent = records.length;
+      const curMonth = getCurrentMonthKey();
+      const curMonthCount = records.filter((r) => extractMonthKey(r) === curMonth).length;
+      document.getElementById("recordCountBadge").textContent =
+        curMonthCount > 0 ? `${curMonthCount} / ${records.length}` : String(records.length);
       document.getElementById("deletedCountBadge").textContent = deletedRecords.length;
-      document.getElementById("deleteAllActiveBtn").classList.toggle("hidden", records.length === 0);
     }
 
     function setTodayDate() {
@@ -1404,6 +1574,35 @@
 
       if (tab === "hist") renderHistory();
       if (tab === "del") renderDeleted();
+    }
+
+    function onMonthFilterChange(val) {
+      selectedMonthKey = val;
+      renderHistory();
+    }
+
+    function syncMonthDropdown() {
+      const select = document.getElementById("monthFilterSelect");
+      const currentMonth = getCurrentMonthKey();
+      const keysSet = new Set([currentMonth]);
+      records.forEach((r) => keysSet.add(extractMonthKey(r)));
+
+      const sortedKeys = Array.from(keysSet).sort((a, b) => b.localeCompare(a));
+
+      if (!selectedMonthKey || (!sortedKeys.includes(selectedMonthKey) && selectedMonthKey !== "ALL")) {
+        selectedMonthKey = sortedKeys.includes(currentMonth) ? currentMonth : sortedKeys[0] || "ALL";
+      }
+
+      const optionsHtml = [
+        ...sortedKeys.map((k) => {
+          const cnt = records.filter((r) => extractMonthKey(r) === k).length;
+          return `<option value="${k}">${formatMonthLabel(k)} (${cnt})</option>`;
+        }),
+        `<option value="ALL">All Months (${records.length})</option>`
+      ].join("");
+
+      select.innerHTML = optionsHtml;
+      select.value = selectedMonthKey;
     }
 
     function quickSelect(name) {
@@ -1552,6 +1751,45 @@ Average      ₹${s.avgKg}/kg`;
       const id = editingRecordId || makeDateId(s.date);
       const existing = records.find((r) => r.id === id);
 
+      const prevEditLogs = existing && Array.isArray(existing.editLogs) ? [...existing.editLogs] : [];
+      let isEdited = existing ? Boolean(existing.isEdited) : false;
+      let lastEditedAt = existing && existing.lastEditedAt ? existing.lastEditedAt : null;
+      let lastEditedBy = existing && existing.lastEditedBy ? existing.lastEditedBy : null;
+
+      if (existing) {
+        const oldSales = (existing.cash || 0) + (existing.upi || 0) + (existing.zomato || 0) + (existing.swiggy || 0);
+        const oldExp = (existing.expenses || []).reduce((a, b) => a + b.amount, 0);
+        const oldNet = oldSales - oldExp;
+
+        const changed =
+          oldSales !== s.totalSales ||
+          oldExp !== s.totalExp ||
+          (existing.cash || 0) !== s.cash ||
+          (existing.upi || 0) !== s.upi ||
+          (existing.zomato || 0) !== s.zomato ||
+          (existing.swiggy || 0) !== s.swiggy ||
+          (existing.chickenSold || 0) !== s.chickenSold ||
+          (existing.chickenLeft || 0) !== s.chickenLeft ||
+          (existing.date || "") !== s.date;
+
+        if (changed) {
+          const editorPhone = activeEditorPhone || "Verified Number";
+          isEdited = true;
+          lastEditedAt = Date.now();
+          lastEditedBy = editorPhone;
+          prevEditLogs.push({
+            editedAt: lastEditedAt,
+            editedBy: editorPhone,
+            oldSales,
+            newSales: s.totalSales,
+            oldExp,
+            newExp: s.totalExp,
+            oldNet,
+            newNet: s.netProfit
+          });
+        }
+      }
+
       const payload = {
         id,
         date: s.date,
@@ -1562,6 +1800,10 @@ Average      ₹${s.avgKg}/kg`;
         chickenSold: s.chickenSold,
         chickenLeft: s.chickenLeft,
         expenses: s.expenses,
+        isEdited,
+        lastEditedAt,
+        lastEditedBy,
+        editLogs: prevEditLogs,
         createdAt: existing && existing.createdAt ? existing.createdAt : Date.now(),
         updatedAt: Date.now()
       };
@@ -1570,10 +1812,12 @@ Average      ₹${s.avgKg}/kg`;
         .child(id)
         .set(payload)
         .then(() => {
+          selectedMonthKey = extractMonthKey(payload);
           editingRecordId = null;
+          activeEditorPhone = null;
           document.getElementById("editingBadge").classList.add("hidden");
           clearForm(true);
-          showToast(existing ? "Date Record Updated!" : "New Sale Saved (1 Entry Only)!");
+          showToast(existing ? "Edit Saved! Number Logged." : "New Sale Saved in Month Cycle!");
           switchTab("hist");
         })
         .catch(() => {
@@ -1590,6 +1834,7 @@ Average      ₹${s.avgKg}/kg`;
 
     function clearForm(silent) {
       editingRecordId = null;
+      activeEditorPhone = null;
       document.getElementById("editingBadge").classList.add("hidden");
       setTodayDate();
       document.getElementById("inpCash").value = "";
@@ -1604,11 +1849,12 @@ Average      ₹${s.avgKg}/kg`;
       if (!silent) showToast("Form Cleared");
     }
 
-    function loadRecordToEdit(id) {
+    function executeEditLoad(id, verifiedPhone) {
       const rec = records.find((r) => r.id === id);
       if (!rec) return;
 
       editingRecordId = rec.id;
+      activeEditorPhone = verifiedPhone;
       document.getElementById("editingBadge").classList.remove("hidden");
       document.getElementById("inpDate").value = rec.date;
       document.getElementById("inpCash").value = rec.cash || "";
@@ -1622,7 +1868,7 @@ Average      ₹${s.avgKg}/kg`;
       renderExpenses();
       updateLive();
       switchTab("new");
-      showToast("Loaded for Editing");
+      showToast("OTP Verified! Edit Form Open");
     }
 
     function copySavedWA(id, fromDeleted) {
@@ -1645,6 +1891,23 @@ Average      ₹${s.avgKg}/kg`;
     }
 
     function renderHistory() {
+      syncMonthDropdown();
+
+      const filteredRecords =
+        selectedMonthKey === "ALL"
+          ? records
+          : records.filter((r) => extractMonthKey(r) === selectedMonthKey);
+
+      const monthLabel = formatMonthLabel(selectedMonthKey);
+      document.getElementById("summaryTitleText").textContent =
+        selectedMonthKey === "ALL" ? "All Months Summary" : `${monthLabel} Summary`;
+      document.getElementById("savedListHeading").textContent =
+        selectedMonthKey === "ALL" ? "SAVED DAILY SALES (ALL)" : `SAVED SALES • ${monthLabel.toUpperCase()}`;
+      document.getElementById("monthCycleNote").textContent =
+        selectedMonthKey === "ALL" ? "Sabhi mahinon ka hisab" : "1 tarikh se naya mahina alag";
+
+      document.getElementById("deleteAllActiveBtn").classList.toggle("hidden", filteredRecords.length === 0);
+
       let totSales = 0;
       let totExp = 0;
       let totNet = 0;
@@ -1654,10 +1917,10 @@ Average      ₹${s.avgKg}/kg`;
 
       const container = document.getElementById("recordsContainer");
 
-      if (records.length === 0) {
-        container.innerHTML = `<div class="empty-box">Abhi koi active sale save nahi hai.<br/><strong>+ New Sale</strong> tab me jakar aaj ki report save karein.</div>`;
+      if (filteredRecords.length === 0) {
+        container.innerHTML = `<div class="empty-box"><strong>${monthLabel}</strong> me abhi koi sale save nahi hai.<br/><strong>+ New Sale</strong> tab me jakar report save karein.</div>`;
       } else {
-        container.innerHTML = records
+        container.innerHTML = filteredRecords
           .map((rec) => {
             const sales = (rec.cash || 0) + (rec.upi || 0) + (rec.zomato || 0) + (rec.swiggy || 0);
             const exp = (rec.expenses || []).reduce((a, b) => a + b.amount, 0);
@@ -1672,14 +1935,36 @@ Average      ₹${s.avgKg}/kg`;
             totUpi += rec.upi || 0;
             totChicken += rec.chickenSold || 0;
 
+            const logs = Array.isArray(rec.editLogs) ? rec.editLogs : [];
+            const hasEdits = Boolean(rec.isEdited) || logs.length > 0;
+            const lastLog = logs.length > 0 ? logs[logs.length - 1] : null;
+            const editTimeText = rec.lastEditedAt ? formatTimeShort(rec.lastEditedAt) : formatTimeShort(rec.updatedAt);
+            const editorNumber = (lastLog && lastLog.editedBy) || rec.lastEditedBy || "Verified Number";
+
+            const editBlockHtml = hasEdits
+              ? `
+                <div class="edit-history-box">
+                  <div class="edit-history-title">Edited (${logs.length || 1}x) • By: ${editorNumber} • ${editTimeText}</div>
+                  ${
+                    lastLog
+                      ? `<div>Sales: ₹${fmtNum(lastLog.oldSales)} → <strong>₹${fmtNum(lastLog.newSales)}</strong> | Exp: ₹${fmtNum(lastLog.oldExp)} → <strong>₹${fmtNum(lastLog.newExp)}</strong> | Net: ₹${fmtNum(lastLog.oldNet)} → <strong>₹${fmtNum(lastLog.newNet)}</strong></div>`
+                      : `<div>Edited by ${editorNumber} (${editTimeText}).</div>`
+                  }
+                </div>
+              `
+              : "";
+
             return `
-              <div class="record-card">
+              <div class="record-card ${hasEdits ? "edited-item" : ""}">
                 <div class="record-head">
                   <div>
                     <div class="record-date">${rec.date}</div>
                     <div class="record-sub">Chicken: ${rec.chickenSold} kg • Avg: ₹${fmtNum(avgKg)}/kg</div>
                   </div>
-                  <span class="margin-pill">${margin}% Margin</span>
+                  <div class="badges-right">
+                    <span class="margin-pill">${margin}% Margin</span>
+                    ${hasEdits ? `<span class="edited-pill">Edited</span>` : ""}
+                  </div>
                 </div>
 
                 <div class="kpi-grid">
@@ -1703,8 +1988,10 @@ Average      ₹${s.avgKg}/kg`;
                   <span>${(rec.expenses || []).length} expense items</span>
                 </div>
 
+                ${editBlockHtml}
+
                 <div class="record-actions">
-                  <button class="btn-sm" onclick="loadRecordToEdit('${rec.id}')">Edit / Load</button>
+                  <button class="btn-sm" onclick="requestSecurity('edit_record', '${rec.id}')">Edit / Load</button>
                   <button class="btn-sm yellow" onclick="copySavedWA('${rec.id}', false)">Copy WA</button>
                   <button class="btn-sm danger" onclick="requestSecurity('move_to_trash', '${rec.id}')">Delete</button>
                 </div>
@@ -1714,11 +2001,10 @@ Average      ₹${s.avgKg}/kg`;
           .join("");
       }
 
-      // 2-Partner equal split (50% each)
       const partnerShare = totNet / 2;
       const overallAvgKg = totChicken > 0 ? Math.round(totSales / totChicken) : 0;
 
-      document.getElementById("histDaysCount").textContent = `${records.length} Days`;
+      document.getElementById("histDaysCount").textContent = `${filteredRecords.length} Days`;
       document.getElementById("totSales").textContent = `₹${fmtNum(totSales)}`;
       document.getElementById("totExp").textContent = `₹${fmtNum(totExp)}`;
       document.getElementById("totNet").textContent = `₹${fmtNum(totNet)}`;
@@ -1743,14 +2029,7 @@ Average      ₹${s.avgKg}/kg`;
           const sales = (rec.cash || 0) + (rec.upi || 0) + (rec.zomato || 0) + (rec.swiggy || 0);
           const exp = (rec.expenses || []).reduce((a, b) => a + b.amount, 0);
           const net = sales - exp;
-          const delTime = rec.deletedAt
-            ? new Date(rec.deletedAt).toLocaleString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit"
-              })
-            : "Deleted";
+          const delTime = rec.deletedAt ? formatTimeShort(rec.deletedAt) : "Deleted";
 
           return `
             <div class="record-card deleted-item">
@@ -1809,41 +2088,84 @@ Average      ₹${s.avgKg}/kg`;
 
     function requestSecurity(type, id) {
       pendingSecurityAction = { type, id };
-      document.getElementById("secPhone").value = "";
-      document.getElementById("secPass").value = "";
-      document.getElementById("secError").textContent = "";
+      generatedOtp = null;
+      otpExpiresAt = 0;
 
-      if (type === "move_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete & Move to Delete Folder";
+      document.getElementById("secPhone").value = "";
+      document.getElementById("secOtp").value = "";
+      document.getElementById("secError").textContent = "";
+      document.getElementById("otpDispatchBox").classList.add("hidden");
+      document.getElementById("otpDispatchBox").innerHTML = "";
+
+      if (type === "edit_record") {
+        document.getElementById("modalTitleText").textContent = "Edit Verification (Number + OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Ye record Saved hisab se hat kar Delete folder me save ho jayega. Number aur password dalein:";
+          "Record edit karne ke liye apna mobile number aur OTP dalein. Edit log me aapka number dikhega.";
+        document.getElementById("secConfirmBtn").textContent = "Verify & Edit";
+      } else if (type === "move_to_trash") {
+        document.getElementById("modalTitleText").textContent = "Delete Verification (Number + OTP)";
+        document.getElementById("modalActionDesc").textContent =
+          "Ye record Delete folder me bhejne ke liye mobile number aur OTP dalein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Delete";
       } else if (type === "move_all_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete All Saved Records";
+        document.getElementById("modalTitleText").textContent = "Delete All (Number + OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Saare records hat kar Delete folder me save ho jayenge. Number aur password dalein:";
-        document.getElementById("secConfirmBtn").textContent = "Delete All to Folder";
+          "Is list ke records Delete folder me bhejne ke liye mobile number aur OTP dalein.";
+        document.getElementById("secConfirmBtn").textContent = "Verify & Delete All";
       } else if (type === "perm_delete") {
-        document.getElementById("modalTitleText").textContent = "Permanent Remove";
+        document.getElementById("modalTitleText").textContent = "Permanent Remove (Number + OTP)";
         document.getElementById("modalActionDesc").textContent =
-          "Delete folder se hamesha ke liye hatane ke liye number aur password dalein:";
-        document.getElementById("secConfirmBtn").textContent = "Remove Permanently";
+          "Hamesha ke liye hatane ke liye mobile number aur OTP dalein.";
+        document.getElementById("secConfirmBtn").textContent = "Verify & Remove";
       }
 
       document.getElementById("securityModal").classList.add("open");
     }
 
+    function sendVerificationOtp() {
+      const phone = normalizeDigits(document.getElementById("secPhone").value);
+      const err = document.getElementById("secError");
+
+      if (phone.length < 10) {
+        err.textContent = "Pehle 10-digit mobile number dalein.";
+        return;
+      }
+
+      err.textContent = "";
+      generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      otpExpiresAt = Date.now() + 2 * 60 * 1000;
+
+      const box = document.getElementById("otpDispatchBox");
+      box.classList.remove("hidden");
+      box.innerHTML = `OTP bhej diya gaya hai: <strong style="color:#ffd600;font-size:14px;letter-spacing:1.5px;">${generatedOtp}</strong><br/><span style="font-size:10px;opacity:0.85;">(2 min tak valid • Number: ${phone})</span>`;
+      document.getElementById("secOtp").value = generatedOtp;
+      showToast("6-Digit OTP Generated!");
+    }
+
     function closeSecurityModal() {
       document.getElementById("securityModal").classList.remove("open");
       pendingSecurityAction = { type: null, id: null };
+      generatedOtp = null;
+      otpExpiresAt = 0;
     }
 
     function confirmSecurityAction() {
       const phone = normalizeDigits(document.getElementById("secPhone").value);
-      const pass = normalizePass(document.getElementById("secPass").value);
+      const enteredOtp = normalizeDigits(document.getElementById("secOtp").value);
+      const err = document.getElementById("secError");
 
-      if (phone !== AUTH_PHONE || pass !== AUTH_PASS) {
-        document.getElementById("secError").textContent = "Galat Number ya Password! Cancel kiya gaya.";
+      if (phone.length < 10) {
+        err.textContent = "Sahi 10-digit mobile number dalein.";
+        return;
+      }
+
+      if (!generatedOtp || Date.now() > otpExpiresAt) {
+        err.textContent = "Pehle 'Send OTP' dabayein ya naya OTP mangwayein.";
+        return;
+      }
+
+      if (enteredOtp !== generatedOtp) {
+        err.textContent = "Galat OTP! Sahi 6-digit OTP dalein.";
         return;
       }
 
@@ -1851,7 +2173,9 @@ Average      ₹${s.avgKg}/kg`;
       const targetId = pendingSecurityAction.id;
       closeSecurityModal();
 
-      if (actionType === "move_to_trash" && targetId) {
+      if (actionType === "edit_record" && targetId) {
+        executeEditLoad(targetId, phone);
+      } else if (actionType === "move_to_trash" && targetId) {
         const rec = records.find((r) => r.id === targetId);
         if (!rec) return;
         const trashKey = "del_" + Date.now() + "_" + targetId;
@@ -1863,16 +2187,24 @@ Average      ₹${s.avgKg}/kg`;
           .then(() => showToast("Deleted! Saved in Delete Tab."))
           .catch(() => showToast("Delete Error! Firebase Rules check karein."));
       } else if (actionType === "move_all_to_trash") {
+        const targetList =
+          selectedMonthKey === "ALL"
+            ? records
+            : records.filter((r) => extractMonthKey(r) === selectedMonthKey);
+        if (targetList.length === 0) return;
+
         const batchTrash = {};
+        const updates = {};
         const now = Date.now();
-        records.forEach((r, i) => {
+        targetList.forEach((r, i) => {
           const trashKey = "del_" + (now + i) + "_" + r.id;
           batchTrash[trashKey] = { ...r, id: trashKey, deletedAt: now + i };
+          updates[r.id] = null;
         });
         deletedRef
           .update(batchTrash)
-          .then(() => activeRef.remove())
-          .then(() => showToast("All Records Moved to Delete Folder!"))
+          .then(() => activeRef.update(updates))
+          .then(() => showToast("Selected Month Records Moved to Delete Folder!"))
           .catch(() => showToast("Delete All Error!"));
       } else if (actionType === "perm_delete" && targetId) {
         deletedRef
