@@ -433,36 +433,6 @@
       cursor: pointer;
     }
 
-    .otp-row {
-      display: grid;
-      grid-template-columns: 1.3fr auto;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .btn-otp-send {
-      background: var(--card-2);
-      color: var(--yellow);
-      border: 1px solid var(--yellow);
-      border-radius: 11px;
-      padding: 11px 12px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .otp-hint-box {
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      border-radius: 11px;
-      padding: 9px 11px;
-      font-size: 12px;
-      margin-top: 8px;
-      line-height: 1.4;
-    }
-
     /* Preset Chips */
     .presets {
       display: flex;
@@ -739,6 +709,37 @@
       white-space: nowrap;
     }
 
+    .exp-link-btn {
+      background: none;
+      border: none;
+      color: var(--yellow);
+      font-size: 11px;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .exp-breakdown-box {
+      background: #131316;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    .exp-breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+
+    .exp-breakdown-row:last-child {
+      border-bottom: none;
+    }
+
     .edit-history-box {
       background: rgba(56, 189, 248, 0.08);
       border: 1px solid rgba(56, 189, 248, 0.25);
@@ -826,7 +827,7 @@
       line-height: 1.5;
     }
 
-    /* Security / OTP Modal */
+    /* Direct Number + Key Verification Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1217,33 +1218,30 @@
     </div>
   </div>
 
-  <!-- Firebase Phone Auth + OTP Modal -->
+  <!-- Direct Number + Key Verification Modal -->
   <div id="securityModal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="modal-title" id="modalTitleText">Firebase Phone OTP Verification</div>
-      <div class="modal-desc" id="modalActionDesc">10-digit mobile number dalein aur SMS OTP verify karein.</div>
+      <div class="modal-title" id="modalTitleText">Verification Required</div>
+      <div class="modal-desc" id="modalActionDesc">Mobile number aur key dalein.</div>
 
       <div class="field">
-        <label>Mobile Number (10 Digits)</label>
-        <div class="otp-row">
-          <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="98XXXXXXXX" />
-          <button type="button" class="btn-otp-send" id="sendOtpBtn" onclick="sendFirebasePhoneOtp()">Send OTP</button>
-        </div>
+        <label>Mobile Number</label>
+        <input type="text" inputmode="numeric" id="secPhone" autocomplete="off" placeholder="Enter mobile number" />
       </div>
 
-      <div id="recaptcha-container" style="margin-top:8px;"></div>
-      <div id="otpDispatchBox" class="otp-hint-box hidden"></div>
-
       <div class="field" style="margin-top:10px;">
-        <label>6-Digit OTP</label>
-        <input type="text" inputmode="numeric" maxlength="6" id="secOtp" autocomplete="off" placeholder="Enter 6-digit OTP" />
+        <label>Access Key</label>
+        <div class="pass-wrap">
+          <input type="password" id="secKey" autocomplete="off" placeholder="Enter access key" />
+          <button type="button" class="toggle-eye" onclick="togglePassMask('secKey', this)">Show</button>
+        </div>
       </div>
 
       <div id="secError" class="error-msg"></div>
 
       <div class="modal-actions">
         <button type="button" class="btn-ghost" onclick="closeSecurityModal()">Cancel</button>
-        <button type="button" class="btn-primary" id="secConfirmBtn" onclick="confirmSecurityAction()">Verify & Continue</button>
+        <button type="button" class="btn-primary" id="secConfirmBtn" onclick="confirmSecurityAction()">Confirm</button>
       </div>
     </div>
   </div>
@@ -1254,6 +1252,9 @@
     const SESSION_KEY = "ms_report_logged_in_v14";
     const LOCAL_ACTIVE_KEY = "mister_shawarma_active_v14";
     const LOCAL_TRASH_KEY = "mister_shawarma_trash_v14";
+
+    const AUTH_ACTION_PHONE = "8881544782";
+    const AUTH_ACTION_KEY = "eshrar@";
 
     const MONTH_NAMES = [
       "January", "February", "March", "April", "May", "June",
@@ -1285,10 +1286,6 @@
     let selectedMonthKey = null;
     let isSaving = false;
     let pendingSecurityAction = { type: null, id: null };
-    let confirmationResultObj = null;
-    let fallbackOtpCode = null;
-    let fallbackOtpExpiresAt = 0;
-    let recaptchaVerifier = null;
     let firebaseStarted = false;
 
     function normalizeDigits(str) {
@@ -1300,13 +1297,6 @@
 
     function normalizePass(str) {
       return String(str || "").trim().toLowerCase();
-    }
-
-    function toE164IndiaPhone(rawDigits) {
-      const clean = normalizeDigits(rawDigits);
-      if (clean.length === 12 && clean.startsWith("91")) return "+" + clean;
-      if (clean.length === 10) return "+91" + clean;
-      return clean ? "+" + clean : "";
     }
 
     function fmtNum(n) {
@@ -2007,7 +1997,7 @@ Average      ₹${s.avgKg}/kg`;
           (existing.date || "") !== s.date;
 
         if (changed) {
-          const editorPhone = activeEditorPhone || "Verified Number";
+          const editorPhone = activeEditorPhone || AUTH_ACTION_PHONE;
           isEdited = true;
           lastEditedAt = Date.now();
           lastEditedBy = editorPhone;
@@ -2102,7 +2092,14 @@ Average      ₹${s.avgKg}/kg`;
       renderExpenses();
       updateLive();
       switchTab("new");
-      showToast("OTP Verified! Edit Form Open");
+      showToast("Verified! Edit Form Open");
+    }
+
+    function toggleCardBreakdown(id) {
+      const box = document.getElementById("breakdown_" + id);
+      if (box) {
+        box.classList.toggle("hidden");
+      }
     }
 
     function copySavedWA(id, fromDeleted) {
@@ -2165,11 +2162,26 @@ Average      ₹${s.avgKg}/kg`;
             totUpi += rec.upi || 0;
             totChicken += rec.chickenSold || 0;
 
+            const itemsList = Array.isArray(rec.expenses) ? rec.expenses : [];
+            const itemsHtml =
+              itemsList.length > 0
+                ? itemsList
+                    .map(
+                      (item, i) => `
+                      <div class="exp-breakdown-row">
+                        <span>${i + 1}. ${item.name || "Item"}</span>
+                        <strong class="text-red">₹${fmtNum(item.amount || 0)}</strong>
+                      </div>
+                    `
+                    )
+                    .join("")
+                : `<div style="color:var(--muted);">Koi item detail saved nahi hai.</div>`;
+
             const logs = Array.isArray(rec.editLogs) ? rec.editLogs : [];
             const hasEdits = Boolean(rec.isEdited) || logs.length > 0;
             const lastLog = logs.length > 0 ? logs[logs.length - 1] : null;
             const editTimeText = rec.lastEditedAt ? formatTimeShort(rec.lastEditedAt) : formatTimeShort(rec.updatedAt);
-            const editorNumber = (lastLog && lastLog.editedBy) || rec.lastEditedBy || "Verified Number";
+            const editorNumber = (lastLog && lastLog.editedBy) || rec.lastEditedBy || AUTH_ACTION_PHONE;
 
             const editBlockHtml = hasEdits
               ? `
@@ -2212,10 +2224,17 @@ Average      ₹${s.avgKg}/kg`;
                   </div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);">
                   <span>Cash: ₹${fmtNum(rec.cash)}</span>
                   <span>UPI: ₹${fmtNum(rec.upi)}</span>
-                  <span>${(rec.expenses || []).length} expense items</span>
+                  <button type="button" class="exp-link-btn" onclick="toggleCardBreakdown('${rec.id}')">
+                    ${itemsList.length} expense items
+                  </button>
+                </div>
+
+                <div id="breakdown_${rec.id}" class="exp-breakdown-box hidden">
+                  <div style="font-size:10px;font-weight:800;color:var(--yellow);margin-bottom:4px;">EXPENSE ITEMS (VIEW ONLY)</div>
+                  ${itemsHtml}
                 </div>
 
                 ${editBlockHtml}
@@ -2316,112 +2335,42 @@ Average      ₹${s.avgKg}/kg`;
         .catch(() => showToast("Restore Error!"));
     }
 
-    function ensureRecaptcha() {
-      try {
-        if (!recaptchaVerifier && document.getElementById("recaptcha-container")) {
-          recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", {
-            size: "invisible"
-          });
-        }
-      } catch (e) {
-        recaptchaVerifier = null;
-      }
-    }
-
     function requestSecurity(type, id) {
       pendingSecurityAction = { type, id };
-      confirmationResultObj = null;
-      fallbackOtpCode = null;
-      fallbackOtpExpiresAt = 0;
 
       document.getElementById("secPhone").value = "";
-      document.getElementById("secOtp").value = "";
+      document.getElementById("secKey").value = "";
       document.getElementById("secError").textContent = "";
-      document.getElementById("otpDispatchBox").classList.add("hidden");
-      document.getElementById("otpDispatchBox").innerHTML = "";
 
       if (type === "edit_record") {
-        document.getElementById("modalTitleText").textContent = "Edit Verification (Phone OTP)";
+        document.getElementById("modalTitleText").textContent = "Edit Verification";
         document.getElementById("modalActionDesc").textContent =
-          "Record edit karne ke liye 10-digit number dalein aur SMS OTP verify karein. Number log me dikhega.";
+          "Record edit karne ke liye mobile number aur key dalein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Edit";
       } else if (type === "move_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete Verification (Phone OTP)";
+        document.getElementById("modalTitleText").textContent = "Delete Verification";
         document.getElementById("modalActionDesc").textContent =
-          "Record Delete folder me bhejne ke liye number aur OTP verify karein.";
+          "Record Delete folder me bhejne ke liye mobile number aur key dalein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Delete";
       } else if (type === "move_all_to_trash") {
-        document.getElementById("modalTitleText").textContent = "Delete All (Phone OTP)";
+        document.getElementById("modalTitleText").textContent = "Delete All Verification";
         document.getElementById("modalActionDesc").textContent =
-          "Is list ke records Delete folder me bhejne ke liye number aur OTP verify karein.";
+          "Is list ke records Delete folder me bhejne ke liye mobile number aur key dalein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Delete All";
       } else if (type === "perm_delete") {
-        document.getElementById("modalTitleText").textContent = "Permanent Remove (Phone OTP)";
+        document.getElementById("modalTitleText").textContent = "Permanent Remove";
         document.getElementById("modalActionDesc").textContent =
-          "Hamesha ke liye hatane ke liye number aur OTP verify karein.";
+          "Hamesha ke liye hatane ke liye mobile number aur key dalein.";
         document.getElementById("secConfirmBtn").textContent = "Verify & Remove";
       }
 
       document.getElementById("securityModal").classList.add("open");
-    }
-
-    function sendFirebasePhoneOtp() {
-      const digits = normalizeDigits(document.getElementById("secPhone").value);
-      const err = document.getElementById("secError");
-      const btn = document.getElementById("sendOtpBtn");
-      const box = document.getElementById("otpDispatchBox");
-
-      if (digits.length < 10) {
-        err.textContent = "Pehle 10-digit mobile number dalein.";
-        return;
-      }
-
-      const e164 = toE164IndiaPhone(digits);
-      err.textContent = "";
-      btn.disabled = true;
-      btn.textContent = "Sending...";
-
-      ensureRecaptcha();
-
-      if (recaptchaVerifier && typeof auth.signInWithPhoneNumber === "function") {
-        auth
-          .signInWithPhoneNumber(e164, recaptchaVerifier)
-          .then((confirmationResult) => {
-            confirmationResultObj = confirmationResult;
-            fallbackOtpCode = null;
-            box.classList.remove("hidden");
-            box.innerHTML = `SMS OTP bhej diya gaya hai <strong>${e164}</strong> par. Neeche 6-digit OTP dalein.`;
-            showToast("SMS OTP Sent!");
-          })
-          .catch((e) => {
-            confirmationResultObj = null;
-            fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
-            fallbackOtpExpiresAt = Date.now() + 2 * 60 * 1000;
-            box.classList.remove("hidden");
-            box.innerHTML = `SMS OTP nahi gaya (${e.code || "auth_error"}) — Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong><br/><span style="font-size:10px;">(2 min valid • SMS quota/domain/network check karein)</span>`;
-            showToast("Backup OTP Generated");
-          })
-          .finally(() => {
-            btn.disabled = false;
-            btn.textContent = "Send OTP";
-          });
-      } else {
-        confirmationResultObj = null;
-        fallbackOtpCode = String(Math.floor(100000 + Math.random() * 900000));
-        fallbackOtpExpiresAt = Date.now() + 2 * 60 * 1000;
-        btn.disabled = false;
-        btn.textContent = "Send OTP";
-        box.classList.remove("hidden");
-        box.innerHTML = `Backup OTP: <strong style="color:#ffd600;font-size:14px;">${fallbackOtpCode}</strong>`;
-      }
+      setTimeout(() => document.getElementById("secPhone").focus(), 50);
     }
 
     function closeSecurityModal() {
       document.getElementById("securityModal").classList.remove("open");
       pendingSecurityAction = { type: null, id: null };
-      confirmationResultObj = null;
-      fallbackOtpCode = null;
-      fallbackOtpExpiresAt = 0;
     }
 
     function completeVerifiedAction(digitsPhone) {
@@ -2470,45 +2419,16 @@ Average      ₹${s.avgKg}/kg`;
 
     function confirmSecurityAction() {
       const digitsPhone = normalizeDigits(document.getElementById("secPhone").value);
-      const otpCode = normalizeDigits(document.getElementById("secOtp").value);
+      const enteredKey = normalizePass(document.getElementById("secKey").value);
       const err = document.getElementById("secError");
-      const confirmBtn = document.getElementById("secConfirmBtn");
 
-      if (digitsPhone.length < 10) {
-        err.textContent = "Sahi 10-digit mobile number dalein.";
+      if (digitsPhone !== AUTH_ACTION_PHONE || enteredKey !== AUTH_ACTION_KEY) {
+        err.textContent = "Galat mobile number ya key! Dobara check karein.";
         return;
       }
 
-      if (otpCode.length < 6) {
-        err.textContent = "6-digit OTP dalein.";
-        return;
-      }
-
-      if (confirmationResultObj) {
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = "Verifying...";
-        confirmationResultObj
-          .confirm(otpCode)
-          .then(() => {
-            err.textContent = "";
-            completeVerifiedAction(digitsPhone);
-          })
-          .catch(() => {
-            err.textContent = "Galat OTP! Dobara check karein.";
-          })
-          .finally(() => {
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = "Verify & Continue";
-          });
-        return;
-      }
-
-      if (fallbackOtpCode && Date.now() <= fallbackOtpExpiresAt && otpCode === fallbackOtpCode) {
-        err.textContent = "";
-        completeVerifiedAction(digitsPhone);
-      } else {
-        err.textContent = "Pehle 'Send OTP' dabayein ya sahi 6-digit OTP dalein.";
-      }
+      err.textContent = "";
+      completeVerifiedAction(digitsPhone);
     }
 
     setTodayDate();
